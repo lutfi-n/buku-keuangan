@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dompet Modular" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Dompet Modular — Catatan Keuangan</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --income: #22c55e;
+      --expense: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.875rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    form { display: grid; gap: 10px; }
+    label { font-size: 0.82rem; color: var(--muted); display: grid; gap: 4px; }
+    input, select, button {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 0.95rem;
+    }
+    button { cursor: pointer; font-weight: 600; background: var(--accent); color: #062033; border: none; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: #7f1d1d; color: #fecaca; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    .badge-in { background: rgba(34,197,94,0.15); color: #86efac; }
+    .badge-out { background: rgba(239,68,68,0.15); color: #fca5a5; }
+    .table-wrap { overflow-x: auto; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    #btnInstall { display: none; background: #22c55e; color: #052e16; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dompet Modular — Pencatatan Keuangan</h1>
+        <div class="sub">PWA Offline-Ready · Pemasukan, Pengeluaran (Tgl, Jam, Thn), Diagram &amp; Saldo Akhir</div>
+      </div>
+      <div class="actions">
+        <button id="btnInstall">Install Aplikasi</button>
+        <button class="secondary" id="btnExportJson">Backup JSON</button>
+        <button class="secondary" id="btnExportCsv">Export CSV</button>
+        <label class="secondary" style="padding:10px 12px; cursor:pointer; display:inline-block;">
+          Restore JSON <input type="file" id="importJson" accept="application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <section class="cards">
+      <div class="card">
+        <div class="label">Total Pemasukan</div>
+        <div class="val income" id="totalIncome">Rp0</div>
+      </div>
+      <div class="card">
+        <div class="label">Total Pengeluaran</div>
+        <div class="val expense" id="totalExpense">Rp0</div>
+      </div>
+      <div class="card">
+        <div class="label">Hasil Akhir Dompet</div>
+        <div class="val" id="walletBalance">Rp0</div>
+      </div>
+      <div class="card">
+        <div class="label">Jumlah Transaksi</div>
+        <div class="val" id="txCount">0</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2 style="margin:0 0 12px; font-size:1.05rem;">Input Transaksi</h2>
+        <form id="txForm">
+          <div class="row">
+            <label>Jenis
+              <select id="type" required>
+                <option value="expense">Pengeluaran (-)</option>
+                <option value="income">Pemasukan (+)</option>
+              </select>
+            </label>
+            <label>Nominal (Rp)
+              <input type="number" id="amount" min="1" step="1" placeholder="contoh: 25000" required />
+            </label>
+          </div>
+          <div class="row">
+            <label>Tanggal &amp; Tahun
+              <input type="date" id="date" required />
+            </label>
+            <label>Jam (WIB)
+              <input type="time" id="time" step="1" required />
+            </label>
+          </div>
+          <div class="row">
+            <label>Kategori
+              <select id="category">
+                <option value="Makan Shift">Makan Shift</option>
+                <option value="Kopi &amp; Rokok">Kopi &amp; Rokok</option>
+                <option value="Transport / Motor">Transport / Motor</option>
+                <option value="Cicilan">Cicilan</option>
+                <option value="Tabungan / Investasi">Tabungan / Investasi</option>
+                <option value="Gaji / Lembur">Gaji / Lembur</option>
+                <option value="Side Income">Side Income</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+            </label>
+            <label>Dompet / Metode
+              <select id="wallet">
+                <option value="Kas / Tunai">Kas / Tunai</option>
+                <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+                <option value="Bank">Bank</option>
+              </select>
+            </label>
+          </div>
+          <label>Catatan
+            <input type="text" id="note" placeholder="contoh: Warteg Shift 1, Kopi, Gaji Pokok" />
+          </label>
+          <button type="submit">Simpan Transaksi</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 12px; font-size:1.05rem;">Diagram Keseluruhan</h2>
+        <div class="grid-2" style="gap:12px;">
+          <div>
+            <div class="sub" style="margin-bottom:6px;">Pemasukan vs Pengeluaran</div>
+            <canvas id="barChart"></canvas>
+          </div>
+          <div>
+            <div class="sub" style="margin-bottom:6px;">Proporsi Pengeluaran</div>
+            <canvas id="pieChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <h2 style="margin:0; font-size:1.05rem;">Riwayat Transaksi</h2>
+        <div class="actions">
+          <input type="month" id="filterMonth" />
+          <select id="filterType">
+            <option value="all">Semua Jenis</option>
+            <option value="income">Pemasukan</option>
+            <option value="expense">Pengeluaran</option>
+          </select>
+          <button class="secondary" id="btnResetFilter">Reset</button>
+          <button class="danger" id="btnClearAll">Hapus Semua</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu (Tgl/Jam/Thn)</th>
+              <th>Jenis</th>
+              <th>Kategori</th>
+              <th>Dompet</th>
+              <th>Catatan</th>
+              <th>Nominal</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "dompet_modular_v1_transactions";
+
+    const StorageAdapter = {
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      },
+      save(items) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      }
+    };
+
+    const LedgerEngine = {
+      computeSummary(transactions) {
+        let income = 0, expense = 0;
+        const byCategory = {};
+        for (const t of transactions) {
+          const amt = Number(t.amount) || 0;
+          if (t.type === "income") income += amt;
+          else {
+            expense += amt;
+            byCategory[t.category] = (byCategory[t.category] || 0) + amt;
+          }
+        }
+        return { income, expense, balance: income - expense, byCategory };
+      }
+    };
+
+    const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(n || 0);
+
+    let state = StorageAdapter.load();
+    let barChart, pieChart;
+    const el = (id) => document.getElementById(id);
+
+    function setDefaultDateTime() {
+      const now = new Date();
+      const pad = (x) => String(x).padStart(2, "0");
+      el("date").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      el("time").value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    }
+
+    function getFiltered() {
+      const m = el("filterMonth").value;
+      const tp = el("filterType").value;
+      return state
+        .filter(t => (!m || t.timestamp.startsWith(m)))
+        .filter(t => (tp === "all" || t.type === tp))
+        .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    }
+
+    function renderCharts(summary) {
+      if (typeof Chart === "undefined") return;
+      const barCtx = el("barChart").getContext("2d");
+      const pieCtx = el("pieChart").getContext("2d");
+
+      if (barChart) barChart.destroy();
+      if (pieChart) pieChart.destroy();
+
+      barChart = new Chart(barCtx, {
+        type: "bar",
+        data: {
+          labels: ["Pemasukan", "Pengeluaran"],
+          datasets: [{
+            data: [summary.income, summary.expense],
+            backgroundColor: ["#22c55e", "#ef4444"],
+            borderRadius: 6
+          }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+      });
+
+      const cats = Object.keys(summary.byCategory);
+      const vals = Object.values(summary.byCategory);
+      pieChart = new Chart(pieCtx, {
+        type: "doughnut",
+        data: {
+          labels: cats.length ? cats : ["Belum ada pengeluaran"],
+          datasets: [{
+            data: vals.length ? vals : [1],
+            backgroundColor: ["#38bdf8", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"]
+          }]
+        },
+        options: { plugins: { legend: { position: "bottom" } } }
+      });
+    }
+
+    function render() {
+      const filtered = getFiltered();
+      const summary = LedgerEngine.computeSummary(state);
+
+      el("totalIncome").textContent = fmtIDR(summary.income);
+      el("totalExpense").textContent = fmtIDR(summary.expense);
+      el("walletBalance").textContent = fmtIDR(summary.balance);
+      el("walletBalance").className = `val ${summary.balance >= 0 ? "income" : "expense"}`;
+      el("txCount").textContent = String(state.length);
+
+      el("txBody").innerHTML = filtered.map(t => `
+        <tr>
+          <td>${t.timestamp.replace("T", " ")}</td>
+          <td><span class="badge ${t.type === "income" ? "badge-in" : "badge-out"}">${t.type === "income" ? "Masuk" : "Keluar"}</span></td>
+          <td>${t.category}</td>
+          <td>${t.wallet || "-"}</td>
+          <td>${t.note || "-"}</td>
+          <td class="${t.type === "income" ? "income" : "expense"}">${t.type === "income" ? "+" : "-"}${fmtIDR(t.amount)}</td>
+          <td><button class="secondary" onclick="deleteTx('${t.id}')">Hapus</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">Belum ada transaksi.</td></tr>`;
+
+      renderCharts(summary);
+    }
+
+    window.deleteTx = function(id) {
+      state = state.filter(t => t.id !== id);
+      StorageAdapter.save(state);
+      render();
+    };
+
+    el("txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        type: el("type").value,
+        amount: Number(el("amount").value),
+        timestamp: `${el("date").value}T${el("time").value}`,
+        category: el("category").value,
+        wallet: el("wallet").value,
+        note: el("note").value.trim()
+      });
+      StorageAdapter.save(state);
+      el("amount").value = "";
+      el("note").value = "";
+      setDefaultDateTime();
+      render();
+    });
+
+    el("filterMonth").addEventListener("change", render);
+    el("filterType").addEventListener("change", render);
+    el("btnResetFilter").addEventListener("click", () => {
+      el("filterMonth").value = "";
+      el("filterType").value = "all";
+      render();
+    });
+
+    el("btnClearAll").addEventListener("click", () => {
+      if (confirm("Hapus semua data transaksi?")) {
+        state = [];
+        StorageAdapter.save(state);
+        render();
+      }
+    });
+
+    el("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `backup-keuangan-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    });
+
+    el("btnExportCsv").addEventListener("click", () => {
+      const header = ["id,timestamp,type,category,wallet,amount,note"];
+      const rows = state.map(t => [
+        t.id, t.timestamp, t.type, `"${t.category}"`, `"${t.wallet || ""}"`, t.amount, `"${(t.note || "").replace(/"/g, '""')}"`
+      ].join(","));
+      const blob = new Blob([header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `keuangan-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    });
+
+    el("importJson").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const data = JSON.parse(await file.text());
+      if (Array.isArray(data)) {
+        state = data;
+        StorageAdapter.save(state);
+        render();
+      }
+    });
+
+    // === PWA Registration & Install Prompt ===
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    let deferredPrompt = null;
+    const btnInstall = el("btnInstall");
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstall.style.display = "inline-block";
+    });
+
+    btnInstall.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      btnInstall.style.display = "none";
+    });
+
+    window.addEventListener("appinstalled", () => {
+      btnInstall.style.display = "none";
+    });
+
+    setDefaultDateTime();
+    render();
+  </script>
+</body>
+</html>
