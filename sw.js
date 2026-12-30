@@ -1,4 +1,4 @@
-const CACHE_NAME = "dompet-modular-v3";
+const CACHE_NAME = "dompet-modular-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
