@@ -20,8 +20,6 @@
       --accent: #38bdf8;
       --income: #22c55e;
       --expense: #ef4444;
-      --amber: #f59e0b;
-      --purple: #a855f7;
       --warn-bg: rgba(245, 158, 11, 0.14);
       --warn-border: #f59e0b;
       --border: #334155;
@@ -68,7 +66,6 @@
     .income { color: var(--income); }
     .expense { color: var(--expense); }
 
-    /* Baris atas Dashboard terinspirasi foto: Tahun/Profil kiri + 1 Diagram kanan */
     .dash-top { display: grid; grid-template-columns: 260px 1fr; gap: 14px; align-items: stretch; }
     @media (max-width: 820px) { .dash-top { grid-template-columns: 1fr; } }
     .year-box {
@@ -92,7 +89,6 @@
     }
     .dot { width: 12px; height: 12px; border-radius: 999px; margin-top: 3px; flex-shrink: 0; }
 
-    /* Tabel matriks ala foto */
     .matrix-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
     table.matrix { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 980px; }
     table.matrix th, table.matrix td { border: 1px solid #475569; padding: 7px 8px; white-space: nowrap; }
@@ -106,10 +102,9 @@
     .desc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 240px; overflow-y: auto; }
     .desc-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.86rem; }
 
-    /* Spreadsheet View */
     .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table.sheet { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 940px; }
+    table.sheet { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 1040px; }
     table.sheet th, table.sheet td { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
     table.sheet th { background: #131c31; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
     .sheet-entry td { background: #162036; }
@@ -226,7 +221,7 @@
         <div class="sheet-toolbar">
           <div>
             <h2 style="margin:0; font-size:1.05rem;">Spreadsheet Input</h2>
-            <div class="sub">Isi baris paling atas lalu klik <strong>+ Tambah</strong> (atau tekan Enter di deskripsi)</div>
+            <div class="sub">Isi baris paling atas lalu klik <strong>+ Tambah</strong> (atau tekan Enter di deskripsi bebas)</div>
           </div>
           <div class="actions">
             <input type="month" id="filterMonth" />
@@ -251,8 +246,8 @@
                 <th style="width:80px;">Jam</th>
                 <th style="width:135px;">Pemasukan (Rp)</th>
                 <th style="width:135px;">Pengeluaran (Rp)</th>
-                <th>Deskripsi (Untuk Apa)</th>
-                <th style="width:125px;">Aksi</th>
+                <th style="min-width:310px;">Deskripsi (Untuk Apa)</th>
+                <th style="width:135px;">Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -276,7 +271,21 @@
                 <td><input type="time" id="inTime" class="sheet-input" step="1" /></td>
                 <td><input type="number" id="inIncome" class="sheet-input" min="0" step="1" placeholder="0" /></td>
                 <td><input type="number" id="inExpense" class="sheet-input" min="0" step="1" placeholder="0" /></td>
-                <td><input type="text" id="inDesc" class="sheet-input" placeholder="contoh: Makan & Minum / Gaji" /></td>
+                <td>
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <select id="inDescPreset" class="sheet-input" style="min-width:155px;">
+                      <option value="Makan & Minum">Makan &amp; Minum</option>
+                      <option value="Roko">Roko</option>
+                      <option value="Cicilan">Cicilan</option>
+                      <option value="Transport & Parkir">Transport &amp; Parkir</option>
+                      <option value="Listrik & Data">Listrik &amp; Data</option>
+                      <option value="Kontrakan">Kontrakan</option>
+                      <option value="Kebutuhan Rumah">Kebutuhan Rumah</option>
+                      <option value="Bebas">Bebas</option>
+                    </select>
+                    <input type="text" id="inDescCustom" class="sheet-input" placeholder="Tulis deskripsi bebas..." style="display:none; min-width:155px;" />
+                  </div>
+                </td>
                 <td><button type="button" id="btnAddRow" style="width:100%;">+ Tambah</button></td>
               </tr>
             </tbody>
@@ -297,6 +306,15 @@
       ["09", "September"], ["10", "Oktober"], ["11", "November"], ["12", "Desember"]
     ];
     const MONTH_MAP = Object.fromEntries(MONTHS);
+    const DESC_PRESETS = [
+      "Makan & Minum",
+      "Roko",
+      "Cicilan",
+      "Transport & Parkir",
+      "Listrik & Data",
+      "Kontrakan",
+      "Kebutuhan Rumah"
+    ];
 
     const el = (id) => document.getElementById(id);
     const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
@@ -358,7 +376,45 @@
       el("inTime").value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
       el("inIncome").value = "";
       el("inExpense").value = "";
-      el("inDesc").value = "";
+      el("inDescPreset").value = "Makan & Minum";
+      el("inDescCustom").value = "";
+      el("inDescCustom").style.display = "none";
+    }
+
+    function syncNewDescInput() {
+      const isFree = el("inDescPreset").value === "Bebas";
+      el("inDescCustom").style.display = isFree ? "block" : "none";
+      if (isFree) el("inDescCustom").focus();
+    }
+
+    window.toggleRowCustomDesc = function(selectEl) {
+      const customInput = selectEl.parentElement.querySelector(".desc-custom");
+      const isFree = selectEl.value === "Bebas";
+      customInput.style.display = isFree ? "block" : "none";
+      if (isFree) customInput.focus();
+    };
+
+    function resolveDesc(presetVal, customVal, fallback) {
+      if (presetVal === "Bebas") {
+        const clean = (customVal || "").trim();
+        return { description: clean || "Bebas", isCustom: true };
+      }
+      return { description: presetVal || fallback, isCustom: false };
+    }
+
+    function renderDescControls(currentVal, isCustom) {
+      const matched = DESC_PRESETS.includes(currentVal);
+      const selectedPreset = isCustom || !matched ? "Bebas" : currentVal;
+      const customText = selectedPreset === "Bebas" ? (currentVal || "") : "";
+      return `
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select class="sheet-input desc-preset" onchange="toggleRowCustomDesc(this)" style="min-width:145px;">
+            ${DESC_PRESETS.map(p => `<option value="${escapeHtml(p)}" ${selectedPreset === p ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}
+            <option value="Bebas" ${selectedPreset === "Bebas" ? "selected" : ""}>Bebas</option>
+          </select>
+          <input type="text" class="sheet-input desc-custom" value="${escapeHtml(customText)}" placeholder="Deskripsi bebas..." style="display:${selectedPreset === "Bebas" ? "block" : "none"}; min-width:145px;" />
+        </div>
+      `;
     }
 
     function syncYearSelector() {
@@ -398,11 +454,11 @@
     function buildMatrixData(year) {
       const yearRows = rows.filter(r => String(r.year) === String(year) && (Number(r.expense) || 0) > 0);
       const cats = new Set();
-      const grid = {}; // cat -> monthCode -> sum
+      const grid = {};
       const monthTotals = Object.fromEntries(MONTHS.map(([m]) => [m, 0]));
 
       for (const r of yearRows) {
-        const cat = (r.description || "Lainnya").trim();
+        const cat = (r.description || "Bebas").trim();
         const m = String(r.month).padStart(2, "0");
         const exp = Number(r.expense) || 0;
         cats.add(cat);
@@ -575,7 +631,7 @@
           <td>${r.time || "-"}</td>
           <td class="income">${(Number(r.income) || 0) > 0 ? "+" + fmtIDR(r.income) : "-"}</td>
           <td class="expense">${(Number(r.expense) || 0) > 0 ? "-" + fmtIDR(r.expense) : "-"}</td>
-          <td><input type="text" class="sheet-input desc-edit" value="${escapeHtml(r.description || "")}" /></td>
+          <td>${renderDescControls(r.description || "", Boolean(r.isCustomDesc))}</td>
           <td style="display:flex; gap:4px;">
             <button type="button" class="secondary" onclick="saveDesc('${r.id}', this)">Simpan</button>
             <button type="button" class="danger" onclick="deleteRow('${r.id}')">Hapus</button>
@@ -587,7 +643,11 @@
     function addRowFromSheet() {
       const inc = Number(el("inIncome").value) || 0;
       const exp = Number(el("inExpense").value) || 0;
-      const desc = el("inDesc").value.trim();
+      const resolved = resolveDesc(
+        el("inDescPreset").value,
+        el("inDescCustom").value,
+        exp > 0 ? "Makan & Minum" : "Pemasukan"
+      );
       if (inc <= 0 && exp <= 0) {
         alert("Isi nominal Pemasukan atau Pengeluaran terlebih dahulu.");
         return;
@@ -601,7 +661,8 @@
         time: el("inTime").value || "00:00:00",
         income: inc,
         expense: exp,
-        description: desc || (exp > 0 ? "Lainnya" : "Pemasukan")
+        description: resolved.description,
+        isCustomDesc: resolved.isCustom
       });
       StorageAdapter.save(rows);
       setDefaultInputs();
@@ -609,8 +670,15 @@
     }
 
     window.saveDesc = function(id, btn) {
-      const val = btn.closest("tr").querySelector(".desc-edit").value.trim();
-      rows = rows.map(r => r.id === id ? { ...r, description: val } : r);
+      const tr = btn.closest("tr");
+      const presetVal = tr.querySelector(".desc-preset").value;
+      const customVal = tr.querySelector(".desc-custom").value;
+      const resolved = resolveDesc(presetVal, customVal, "Bebas");
+      rows = rows.map(r => r.id === id ? {
+        ...r,
+        description: resolved.description,
+        isCustomDesc: resolved.isCustom
+      } : r);
       StorageAdapter.save(rows);
       renderAll();
     };
@@ -627,14 +695,15 @@
       if (el("viewDashboard").classList.contains("active")) renderDashboard();
     }
 
+    el("inDescPreset").addEventListener("change", syncNewDescInput);
+    el("inDescCustom").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addRowFromSheet(); }
+    });
     el("dashYearSelect").addEventListener("change", (e) => {
       selectedYear = e.target.value;
       renderDashboard();
     });
     el("btnAddRow").addEventListener("click", addRowFromSheet);
-    el("inDesc").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); addRowFromSheet(); }
-    });
     el("filterMonth").addEventListener("change", renderSheet);
     el("filterMode").addEventListener("change", renderSheet);
     el("btnResetFilter").addEventListener("click", () => {
