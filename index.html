@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dompet Modular" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Dompet Modular — Catatan Keuangan</title>
+  <title>Dompet Modular — 2 Tampilan</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -20,265 +20,354 @@
       --accent: #38bdf8;
       --income: #22c55e;
       --expense: #ef4444;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --warn-border: #f59e0b;
       --border: #334155;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    h1 { margin: 0; font-size: 1.35rem; }
-    .sub { color: var(--muted); font-size: 0.875rem; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .card .label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .card .val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
-    .income { color: var(--income); }
-    .expense { color: var(--expense); }
-    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    form { display: grid; gap: 10px; }
-    label { font-size: 0.82rem; color: var(--muted); display: grid; gap: 4px; }
-    input, select, button {
-      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-2); color: var(--text); font-size: 0.95rem;
+    h1 { margin: 0; font-size: 1.3rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input {
+      padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-size: 0.9rem;
     }
     button { cursor: pointer; font-weight: 600; background: var(--accent); color: #062033; border: none; }
     button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
     button.danger { background: #7f1d1d; color: #fecaca; }
-    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
-    th { color: var(--muted); font-weight: 600; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    #btnInstall { display: none; background: #22c55e; color: #052e16; }
+
+    .tabs { display: flex; gap: 8px; background: var(--panel); padding: 6px; border-radius: 12px; border: 1px solid var(--border); }
+    .tab-btn { flex: 1; background: transparent; color: var(--muted); border-radius: 8px; padding: 11px; }
+    .tab-btn.active { background: var(--accent); color: #062033; }
+    .view { display: none; gap: 16px; }
+    .view.active { display: grid; }
+
+    .alert-low {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: #fde68a;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-weight: 600;
+    }
+    .alert-low.show { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .income { color: var(--income); }
+    .expense { color: var(--expense); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .desc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
+    .desc-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.88rem; }
+
+    /* Spreadsheet View */
+    .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 860px; }
+    th, td { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #131c31; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    .sheet-entry td { background: #162036; }
+    .sheet-input { width: 100%; padding: 7px 8px; font-size: 0.85rem; border-radius: 6px; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
     .badge-in { background: rgba(34,197,94,0.15); color: #86efac; }
     .badge-out { background: rgba(239,68,68,0.15); color: #fca5a5; }
-    .table-wrap { overflow-x: auto; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    #btnInstall { display: none; background: #22c55e; color: #052e16; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>Dompet Modular — Pencatatan Keuangan</h1>
-        <div class="sub">PWA Offline-Ready · Pemasukan, Pengeluaran (Tgl, Jam, Thn), Diagram &amp; Saldo Akhir</div>
+        <h1>Dompet Modular — 2 Tampilan</h1>
+        <div class="sub">Tampilan 1: Diagram &amp; Ringkasan · Tampilan 2: Spreadsheet Buku Kas</div>
       </div>
       <div class="actions">
         <button id="btnInstall">Install Aplikasi</button>
         <button class="secondary" id="btnExportJson">Backup JSON</button>
         <button class="secondary" id="btnExportCsv">Export CSV</button>
-        <label class="secondary" style="padding:10px 12px; cursor:pointer; display:inline-block;">
+        <label class="secondary" style="padding:9px 11px; cursor:pointer; display:inline-block;">
           Restore JSON <input type="file" id="importJson" accept="application/json" hidden />
         </label>
       </div>
     </header>
 
-    <section class="cards">
-      <div class="card">
-        <div class="label">Total Pemasukan</div>
-        <div class="val income" id="totalIncome">Rp0</div>
-      </div>
-      <div class="card">
-        <div class="label">Total Pengeluaran</div>
-        <div class="val expense" id="totalExpense">Rp0</div>
-      </div>
-      <div class="card">
-        <div class="label">Hasil Akhir Dompet</div>
-        <div class="val" id="walletBalance">Rp0</div>
-      </div>
-      <div class="card">
-        <div class="label">Jumlah Transaksi</div>
-        <div class="val" id="txCount">0</div>
-      </div>
-    </section>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-view="viewDashboard">1. Diagram &amp; Dompet</button>
+      <button class="tab-btn" data-view="viewSheet">2. Spreadsheet Input</button>
+    </nav>
 
-    <section class="grid-2">
-      <div class="card">
-        <h2 style="margin:0 0 12px; font-size:1.05rem;">Input Transaksi</h2>
-        <form id="txForm">
-          <div class="row">
-            <label>Jenis
-              <select id="type" required>
-                <option value="expense">Pengeluaran (-)</option>
-                <option value="income">Pemasukan (+)</option>
-              </select>
-            </label>
-            <label>Nominal (Rp)
-              <input type="number" id="amount" min="1" step="1" placeholder="contoh: 25000" required />
-            </label>
-          </div>
-          <div class="row">
-            <label>Tanggal &amp; Tahun
-              <input type="date" id="date" required />
-            </label>
-            <label>Jam (WIB)
-              <input type="time" id="time" step="1" required />
-            </label>
-          </div>
-          <div class="row">
-            <label>Kategori
-              <select id="category">
-                <option value="Makan Shift">Makan Shift</option>
-                <option value="Kopi &amp; Rokok">Kopi &amp; Rokok</option>
-                <option value="Transport / Motor">Transport / Motor</option>
-                <option value="Cicilan">Cicilan</option>
-                <option value="Tabungan / Investasi">Tabungan / Investasi</option>
-                <option value="Gaji / Lembur">Gaji / Lembur</option>
-                <option value="Side Income">Side Income</option>
-                <option value="Lainnya">Lainnya</option>
-              </select>
-            </label>
-            <label>Dompet / Metode
-              <select id="wallet">
-                <option value="Kas / Tunai">Kas / Tunai</option>
-                <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
-                <option value="Bank">Bank</option>
-              </select>
-            </label>
-          </div>
-          <label>Catatan
-            <input type="text" id="note" placeholder="contoh: Warteg Shift 1, Kopi, Gaji Pokok" />
-          </label>
-          <button type="submit">Simpan Transaksi</button>
-        </form>
+    <div class="alert-low" id="lowBalanceAlert">
+      <span id="lowBalanceText">Peringatan: Uang di dompet tinggal Rp100.000 atau kurang!</span>
+      <button class="secondary" id="btnGoSheet">Cek Pengeluaran</button>
+    </div>
+
+    <!-- TAMPILAN 1: DIAGRAM & RINGKASAN -->
+    <section class="view active" id="viewDashboard">
+      <div class="cards">
+        <div class="card">
+          <div class="label">Hasil Total Uang di Dompet</div>
+          <div class="val" id="walletBalance">Rp0</div>
+          <div class="sub" id="walletStatus">Pemasukan - Pengeluaran</div>
+        </div>
+        <div class="card">
+          <div class="label">Total Pemasukan</div>
+          <div class="val income" id="totalIncome">Rp0</div>
+          <div class="sub" id="incomeCount">0 transaksi masuk</div>
+        </div>
+        <div class="card">
+          <div class="label">Total Pengeluaran</div>
+          <div class="val expense" id="totalExpense">Rp0</div>
+          <div class="sub" id="expenseCount">0 transaksi keluar</div>
+        </div>
+        <div class="card">
+          <div class="label">Batas Peringatan</div>
+          <div class="val" style="color:#fbbf24;">Rp100.000</div>
+          <div class="sub">Notif otomatis bila &le; batas</div>
+        </div>
       </div>
 
-      <div class="card">
-        <h2 style="margin:0 0 12px; font-size:1.05rem;">Diagram Keseluruhan</h2>
-        <div class="grid-2" style="gap:12px;">
-          <div>
-            <div class="sub" style="margin-bottom:6px;">Pemasukan vs Pengeluaran</div>
-            <canvas id="barChart"></canvas>
-          </div>
-          <div>
-            <div class="sub" style="margin-bottom:6px;">Proporsi Pengeluaran</div>
-            <canvas id="pieChart"></canvas>
-          </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin:0 0 10px; font-size:1.05rem;">Diagram Pemasukan vs Pengeluaran</h2>
+          <canvas id="barChart"></canvas>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 10px; font-size:1.05rem;">Diagram Proporsi Pengeluaran (Deskripsi)</h2>
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin:0 0 10px; font-size:1.05rem;">Deskripsi Pemasukan</h2>
+          <ul class="desc-list" id="incomeDescList"></ul>
+        </div>
+        <div class="card">
+          <h2 style="margin:0 0 10px; font-size:1.05rem;">Deskripsi Pengeluaran</h2>
+          <ul class="desc-list" id="expenseDescList"></ul>
         </div>
       </div>
     </section>
 
-    <section class="card">
-      <div class="toolbar">
-        <h2 style="margin:0; font-size:1.05rem;">Riwayat Transaksi</h2>
-        <div class="actions">
-          <input type="month" id="filterMonth" />
-          <select id="filterType">
-            <option value="all">Semua Jenis</option>
-            <option value="income">Pemasukan</option>
-            <option value="expense">Pengeluaran</option>
-          </select>
-          <button class="secondary" id="btnResetFilter">Reset</button>
-          <button class="danger" id="btnClearAll">Hapus Semua</button>
+    <!-- TAMPILAN 2: FULL SPREADSHEET -->
+    <section class="view" id="viewSheet">
+      <div class="card">
+        <div class="sheet-toolbar">
+          <div>
+            <h2 style="margin:0; font-size:1.05rem;">Spreadsheet Buku Kas</h2>
+            <div class="sub">Isi baris paling atas lalu klik <strong>+ Tambah Baris</strong> (atau tekan Enter di deskripsi)</div>
+          </div>
+          <div class="actions">
+            <input type="month" id="filterMonth" />
+            <select id="filterMode">
+              <option value="all">Semua Baris</option>
+              <option value="income">Ada Pemasukan</option>
+              <option value="expense">Ada Pengeluaran</option>
+            </select>
+            <button class="secondary" id="btnResetFilter">Reset</button>
+            <button class="danger" id="btnClearAll">Hapus Semua</button>
+          </div>
         </div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Waktu (Tgl/Jam/Thn)</th>
-              <th>Jenis</th>
-              <th>Kategori</th>
-              <th>Dompet</th>
-              <th>Catatan</th>
-              <th>Nominal</th>
-              <th>Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="txBody"></tbody>
-        </table>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:110px;">Hari</th>
+                <th style="width:75px;">Tanggal</th>
+                <th style="width:110px;">Bulan</th>
+                <th style="width:85px;">Tahun</th>
+                <th style="width:80px;">Jam</th>
+                <th style="width:140px;">Pemasukan (Rp)</th>
+                <th style="width:140px;">Pengeluaran (Rp)</th>
+                <th>Deskripsi (Untuk Apa)</th>
+                <th style="width:115px;">Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Baris input cepat ala spreadsheet -->
+              <tr class="sheet-entry">
+                <td>
+                  <select id="inDay" class="sheet-input">
+                    <option>Senin</option><option>Selasa</option><option>Rabu</option>
+                    <option>Kamis</option><option>Jumat</option><option>Sabtu</option><option>Minggu</option>
+                  </select>
+                </td>
+                <td><input type="number" id="inDate" class="sheet-input" min="1" max="31" /></td>
+                <td>
+                  <select id="inMonth" class="sheet-input">
+                    <option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option>
+                    <option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option>
+                    <option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option>
+                    <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+                  </select>
+                </td>
+                <td><input type="number" id="inYear" class="sheet-input" min="2000" max="2100" /></td>
+                <td><input type="time" id="inTime" class="sheet-input" step="1" /></td>
+                <td><input type="number" id="inIncome" class="sheet-input" min="0" step="1" placeholder="0" /></td>
+                <td><input type="number" id="inExpense" class="sheet-input" min="0" step="1" placeholder="0" /></td>
+                <td><input type="text" id="inDesc" class="sheet-input" placeholder="contoh: Makan siang warteg / Gaji" /></td>
+                <td><button type="button" id="btnAddRow" style="width:100%;">+ Tambah</button></td>
+              </tr>
+            </tbody>
+            <tbody id="sheetBody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = "dompet_modular_v1_transactions";
+    const STORAGE_KEY = "dompet_modular_v2_rows";
+    const LOW_BALANCE_THRESHOLD = 100000;
+    const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+    const MONTHS_ID = {
+      "01": "Januari", "02": "Februari", "03": "Maret", "04": "April",
+      "05": "Mei", "06": "Juni", "07": "Juli", "08": "Agustus",
+      "09": "September", "10": "Oktober", "11": "November", "12": "Desember"
+    };
+
+    const el = (id) => document.getElementById(id);
+    const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(n || 0);
 
     const StorageAdapter = {
       load() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          const parsed = raw ? JSON.parse(raw) : [];
-          return Array.isArray(parsed) ? parsed : [];
-        } catch {
-          return [];
-        }
+          const data = raw ? JSON.parse(raw) : [];
+          return Array.isArray(data) ? data : [];
+        } catch { return []; }
       },
-      save(items) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      }
+      save(rows) { localStorage.setItem(STORAGE_KEY, JSON.stringify(rows)); }
     };
 
-    const LedgerEngine = {
-      computeSummary(transactions) {
-        let income = 0, expense = 0;
-        const byCategory = {};
-        for (const t of transactions) {
-          const amt = Number(t.amount) || 0;
-          if (t.type === "income") income += amt;
-          else {
-            expense += amt;
-            byCategory[t.category] = (byCategory[t.category] || 0) + amt;
-          }
-        }
-        return { income, expense, balance: income - expense, byCategory };
-      }
-    };
-
-    const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
-      style: "currency", currency: "IDR", maximumFractionDigits: 0
-    }).format(n || 0);
-
-    let state = StorageAdapter.load();
+    let rows = StorageAdapter.load();
     let barChart, pieChart;
-    const el = (id) => document.getElementById(id);
 
-    function setDefaultDateTime() {
+    // Navigasi 2 Tampilan
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        el(btn.dataset.view).classList.add("active");
+        if (btn.dataset.view === "viewDashboard") renderDashboard();
+      });
+    });
+
+    el("btnGoSheet").addEventListener("click", () => {
+      document.querySelector('[data-view="viewSheet"]').click();
+    });
+
+    function setDefaultInputs() {
       const now = new Date();
       const pad = (x) => String(x).padStart(2, "0");
-      el("date").value = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-      el("time").value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      el("inDay").value = DAYS_ID[now.getDay()];
+      el("inDate").value = now.getDate();
+      el("inMonth").value = pad(now.getMonth() + 1);
+      el("inYear").value = now.getFullYear();
+      el("inTime").value = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      el("inIncome").value = "";
+      el("inExpense").value = "";
+      el("inDesc").value = "";
     }
 
-    function getFiltered() {
-      const m = el("filterMonth").value;
-      const tp = el("filterType").value;
-      return state
-        .filter(t => (!m || t.timestamp.startsWith(m)))
-        .filter(t => (tp === "all" || t.type === tp))
-        .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+    function isoKey(r) {
+      const d = String(r.date).padStart(2, "0");
+      const m = String(r.month).padStart(2, "0");
+      const t = r.time || "00:00:00";
+      return `${r.year}-${m}-${d}T${t}`;
     }
 
-    function renderCharts(summary) {
+    function computeTotals(list) {
+      let income = 0, expense = 0, incomeCount = 0, expenseCount = 0;
+      const expenseByDesc = {};
+      for (const r of list) {
+        const inc = Number(r.income) || 0;
+        const exp = Number(r.expense) || 0;
+        if (inc > 0) { income += inc; incomeCount++; }
+        if (exp > 0) {
+          expense += exp;
+          expenseCount++;
+          const key = (r.description || "Tanpa deskripsi").trim();
+          expenseByDesc[key] = (expenseByDesc[key] || 0) + exp;
+        }
+      }
+      return { income, expense, balance: income - expense, incomeCount, expenseCount, expenseByDesc };
+    }
+
+    function renderAlert(balance) {
+      const box = el("lowBalanceAlert");
+      if (balance <= LOW_BALANCE_THRESHOLD) {
+        box.classList.add("show");
+        el("lowBalanceText").textContent =
+          `Peringatan: Sisa uang di dompet ${fmtIDR(balance)} (batas peringatan Rp100.000).`;
+      } else {
+        box.classList.remove("show");
+      }
+    }
+
+    function renderDescLists() {
+      const sorted = [...rows].sort((a, b) => isoKey(b).localeCompare(isoKey(a)));
+      const incItems = sorted.filter(r => (Number(r.income) || 0) > 0);
+      const expItems = sorted.filter(r => (Number(r.expense) || 0) > 0);
+
+      el("incomeDescList").innerHTML = incItems.length ? incItems.map(r => `
+        <li class="desc-item">
+          <div>
+            <strong>${escapeHtml(r.description || "Pemasukan")}</strong>
+            <div class="sub">${r.day}, ${r.date} ${MONTHS_ID[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
+          </div>
+          <span class="income">+${fmtIDR(r.income)}</span>
+        </li>
+      `).join("") : `<li class="desc-item"><span class="sub">Belum ada pemasukan.</span></li>`;
+
+      el("expenseDescList").innerHTML = expItems.length ? expItems.map(r => `
+        <li class="desc-item">
+          <div>
+            <strong>${escapeHtml(r.description || "Pengeluaran")}</strong>
+            <div class="sub">${r.day}, ${r.date} ${MONTHS_ID[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
+          </div>
+          <span class="expense">-${fmtIDR(r.expense)}</span>
+        </li>
+      `).join("") : `<li class="desc-item"><span class="sub">Belum ada pengeluaran.</span></li>`;
+    }
+
+    function renderCharts(totals) {
       if (typeof Chart === "undefined") return;
-      const barCtx = el("barChart").getContext("2d");
-      const pieCtx = el("pieChart").getContext("2d");
-
       if (barChart) barChart.destroy();
       if (pieChart) pieChart.destroy();
 
-      barChart = new Chart(barCtx, {
+      barChart = new Chart(el("barChart").getContext("2d"), {
         type: "bar",
         data: {
-          labels: ["Pemasukan", "Pengeluaran"],
+          labels: ["Pemasukan", "Pengeluaran", "Sisa Dompet"],
           datasets: [{
-            data: [summary.income, summary.expense],
-            backgroundColor: ["#22c55e", "#ef4444"],
+            data: [totals.income, totals.expense, totals.balance],
+            backgroundColor: ["#22c55e", "#ef4444", totals.balance <= LOW_BALANCE_THRESHOLD ? "#f59e0b" : "#38bdf8"],
             borderRadius: 6
           }]
         },
         options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
       });
 
-      const cats = Object.keys(summary.byCategory);
-      const vals = Object.values(summary.byCategory);
-      pieChart = new Chart(pieCtx, {
+      const labels = Object.keys(totals.expenseByDesc);
+      const values = Object.values(totals.expenseByDesc);
+      pieChart = new Chart(el("pieChart").getContext("2d"), {
         type: "doughnut",
         data: {
-          labels: cats.length ? cats : ["Belum ada pengeluaran"],
+          labels: labels.length ? labels : ["Belum ada pengeluaran"],
           datasets: [{
-            data: vals.length ? vals : [1],
+            data: values.length ? values : [1],
             backgroundColor: ["#38bdf8", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"]
           }]
         },
@@ -286,88 +375,141 @@
       });
     }
 
-    function render() {
-      const filtered = getFiltered();
-      const summary = LedgerEngine.computeSummary(state);
-
-      el("totalIncome").textContent = fmtIDR(summary.income);
-      el("totalExpense").textContent = fmtIDR(summary.expense);
-      el("walletBalance").textContent = fmtIDR(summary.balance);
-      el("walletBalance").className = `val ${summary.balance >= 0 ? "income" : "expense"}`;
-      el("txCount").textContent = String(state.length);
-
-      el("txBody").innerHTML = filtered.map(t => `
-        <tr>
-          <td>${t.timestamp.replace("T", " ")}</td>
-          <td><span class="badge ${t.type === "income" ? "badge-in" : "badge-out"}">${t.type === "income" ? "Masuk" : "Keluar"}</span></td>
-          <td>${t.category}</td>
-          <td>${t.wallet || "-"}</td>
-          <td>${t.note || "-"}</td>
-          <td class="${t.type === "income" ? "income" : "expense"}">${t.type === "income" ? "+" : "-"}${fmtIDR(t.amount)}</td>
-          <td><button class="secondary" onclick="deleteTx('${t.id}')">Hapus</button></td>
-        </tr>
-      `).join("") || `<tr><td colspan="7" style="text-align:center; color:#94a3b8;">Belum ada transaksi.</td></tr>`;
-
-      renderCharts(summary);
+    function renderDashboard() {
+      const t = computeTotals(rows);
+      el("walletBalance").textContent = fmtIDR(t.balance);
+      el("walletBalance").className = `val ${t.balance <= LOW_BALANCE_THRESHOLD ? "expense" : "income"}`;
+      el("totalIncome").textContent = fmtIDR(t.income);
+      el("totalExpense").textContent = fmtIDR(t.expense);
+      el("incomeCount").textContent = `${t.incomeCount} transaksi masuk`;
+      el("expenseCount").textContent = `${t.expenseCount} transaksi keluar`;
+      renderAlert(t.balance);
+      renderDescLists();
+      renderCharts(t);
     }
 
-    window.deleteTx = function(id) {
-      state = state.filter(t => t.id !== id);
-      StorageAdapter.save(state);
-      render();
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function getFilteredRows() {
+      const m = el("filterMonth").value; // YYYY-MM
+      const mode = el("filterMode").value;
+      return rows
+        .filter(r => !m || `${r.year}-${String(r.month).padStart(2,"0")}` === m)
+        .filter(r => {
+          if (mode === "income") return (Number(r.income) || 0) > 0;
+          if (mode === "expense") return (Number(r.expense) || 0) > 0;
+          return true;
+        })
+        .sort((a, b) => isoKey(b).localeCompare(isoKey(a)));
+    }
+
+    function renderSheet() {
+      const list = getFilteredRows();
+      el("sheetBody").innerHTML = list.map(r => `
+        <tr data-id="${r.id}">
+          <td>${escapeHtml(r.day)}</td>
+          <td>${r.date}</td>
+          <td>${MONTHS_ID[r.month] || r.month}</td>
+          <td>${r.year}</td>
+          <td>${r.time || "-"}</td>
+          <td class="income">${(Number(r.income) || 0) > 0 ? "+" + fmtIDR(r.income) : "-"}</td>
+          <td class="expense">${(Number(r.expense) || 0) > 0 ? "-" + fmtIDR(r.expense) : "-"}</td>
+          <td><input type="text" class="sheet-input desc-edit" value="${escapeHtml(r.description || "")}" /></td>
+          <td style="display:flex; gap:4px;">
+            <button type="button" class="secondary" onclick="saveDesc('${r.id}', this)">Simpan</button>
+            <button type="button" class="danger" onclick="deleteRow('${r.id}')">Hapus</button>
+          </td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center; color:#94a3b8; padding:16px;">Belum ada baris data.</td></tr>`;
+    }
+
+    function addRowFromSheet() {
+      const inc = Number(el("inIncome").value) || 0;
+      const exp = Number(el("inExpense").value) || 0;
+      const desc = el("inDesc").value.trim();
+
+      if (inc <= 0 && exp <= 0) {
+        alert("Isi nominal Pemasukan atau Pengeluaran terlebih dahulu.");
+        return;
+      }
+
+      rows.push({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        day: el("inDay").value,
+        date: Number(el("inDate").value) || 1,
+        month: el("inMonth").value,
+        year: Number(el("inYear").value) || new Date().getFullYear(),
+        time: el("inTime").value || "00:00:00",
+        income: inc,
+        expense: exp,
+        description: desc || (exp > 0 ? "Pengeluaran" : "Pemasukan")
+      });
+
+      StorageAdapter.save(rows);
+      setDefaultInputs();
+      renderAll();
+    }
+
+    window.saveDesc = function(id, btn) {
+      const tr = btn.closest("tr");
+      const val = tr.querySelector(".desc-edit").value.trim();
+      rows = rows.map(r => r.id === id ? { ...r, description: val } : r);
+      StorageAdapter.save(rows);
+      renderAll();
     };
 
-    el("txForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      state.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-        type: el("type").value,
-        amount: Number(el("amount").value),
-        timestamp: `${el("date").value}T${el("time").value}`,
-        category: el("category").value,
-        wallet: el("wallet").value,
-        note: el("note").value.trim()
-      });
-      StorageAdapter.save(state);
-      el("amount").value = "";
-      el("note").value = "";
-      setDefaultDateTime();
-      render();
-    });
+    window.deleteRow = function(id) {
+      rows = rows.filter(r => r.id !== id);
+      StorageAdapter.save(rows);
+      renderAll();
+    };
 
-    el("filterMonth").addEventListener("change", render);
-    el("filterType").addEventListener("change", render);
+    function renderAll() {
+      const t = computeTotals(rows);
+      renderAlert(t.balance);
+      renderSheet();
+      if (el("viewDashboard").classList.contains("active")) renderDashboard();
+    }
+
+    el("btnAddRow").addEventListener("click", addRowFromSheet);
+    el("inDesc").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); addRowFromSheet(); }
+    });
+    el("filterMonth").addEventListener("change", renderSheet);
+    el("filterMode").addEventListener("change", renderSheet);
     el("btnResetFilter").addEventListener("click", () => {
       el("filterMonth").value = "";
-      el("filterType").value = "all";
-      render();
+      el("filterMode").value = "all";
+      renderSheet();
     });
-
     el("btnClearAll").addEventListener("click", () => {
-      if (confirm("Hapus semua data transaksi?")) {
-        state = [];
-        StorageAdapter.save(state);
-        render();
+      if (confirm("Hapus semua baris spreadsheet?")) {
+        rows = [];
+        StorageAdapter.save(rows);
+        renderAll();
       }
     });
 
     el("btnExportJson").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `backup-keuangan-${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `buku-keuangan-${new Date().toISOString().slice(0,10)}.json`;
       a.click();
     });
 
     el("btnExportCsv").addEventListener("click", () => {
-      const header = ["id,timestamp,type,category,wallet,amount,note"];
-      const rows = state.map(t => [
-        t.id, t.timestamp, t.type, `"${t.category}"`, `"${t.wallet || ""}"`, t.amount, `"${(t.note || "").replace(/"/g, '""')}"`
+      const header = ["id,hari,tanggal,bulan,tahun,jam,pemasukan,pengeluaran,deskripsi"];
+      const lines = rows.map(r => [
+        r.id, r.day, r.date, r.month, r.year, r.time, r.income, r.expense,
+        `"${String(r.description || "").replace(/"/g, '""')}"`
       ].join(","));
-      const blob = new Blob([header.concat(rows).join("\n")], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob([header.concat(lines).join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `keuangan-${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `buku-keuangan-${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     });
 
@@ -376,17 +518,14 @@
       if (!file) return;
       const data = JSON.parse(await file.text());
       if (Array.isArray(data)) {
-        state = data;
-        StorageAdapter.save(state);
-        render();
+        rows = data;
+        StorageAdapter.save(rows);
+        renderAll();
       }
     });
 
-    // === PWA Registration & Install Prompt ===
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
     }
 
     let deferredPrompt = null;
@@ -396,7 +535,6 @@
       deferredPrompt = e;
       btnInstall.style.display = "inline-block";
     });
-
     btnInstall.addEventListener("click", async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
@@ -405,12 +543,9 @@
       btnInstall.style.display = "none";
     });
 
-    window.addEventListener("appinstalled", () => {
-      btnInstall.style.display = "none";
-    });
-
-    setDefaultDateTime();
-    render();
+    setDefaultInputs();
+    renderDashboard();
+    renderSheet();
   </script>
 </body>
 </html>
