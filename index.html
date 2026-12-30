@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Dompet Modular" />
   <link rel="manifest" href="./manifest.json" />
-  <title>Dompet Modular — 2 Tampilan</title>
+  <title>Dompet Modular — Dashboard &amp; Spreadsheet</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -20,13 +20,17 @@
       --accent: #38bdf8;
       --income: #22c55e;
       --expense: #ef4444;
+      --amber: #f59e0b;
+      --purple: #a855f7;
       --warn-bg: rgba(245, 158, 11, 0.14);
       --warn-border: #f59e0b;
       --border: #334155;
+      --sheet-hdr: #d98a3c;
+      --sheet-hdr-text: #1f1306;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .container { max-width: 1220px; margin: 0 auto; display: grid; gap: 16px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
     h1 { margin: 0; font-size: 1.3rem; }
     .sub { color: var(--muted); font-size: 0.85rem; }
@@ -57,36 +61,67 @@
     }
     .alert-low.show { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 
-    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .card .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .card .val { font-size: 1.45rem; font-weight: 700; margin-top: 6px; }
+    .card .val { font-size: 1.4rem; font-weight: 700; margin-top: 6px; }
     .income { color: var(--income); }
     .expense { color: var(--expense); }
 
+    /* Baris atas Dashboard terinspirasi foto: Tahun/Profil kiri + 1 Diagram kanan */
+    .dash-top { display: grid; grid-template-columns: 260px 1fr; gap: 14px; align-items: stretch; }
+    @media (max-width: 820px) { .dash-top { grid-template-columns: 1fr; } }
+    .year-box {
+      background: #e2e8f0; color: #0f172a; border-radius: 12px; padding: 18px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
+      border: 2px solid #cbd5e1;
+    }
+    .year-box .year-num { font-size: 2.3rem; font-weight: 800; letter-spacing: 0.03em; }
+    .year-box select { background: #fff; color: #0f172a; border-color: #94a3b8; font-weight: 700; width: 100%; text-align: center; }
+    .year-box .owner-pill {
+      width: 100%; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px;
+      padding: 8px 10px; font-size: 0.85rem; text-align: center; font-weight: 600; color: #334155;
+    }
+
+    .chart-legend-notes {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-top: 12px;
+    }
+    .legend-chip {
+      display: flex; align-items: flex-start; gap: 8px; padding: 9px 11px;
+      border-radius: 9px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.82rem;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 999px; margin-top: 3px; flex-shrink: 0; }
+
+    /* Tabel matriks ala foto */
+    .matrix-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table.matrix { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 980px; }
+    table.matrix th, table.matrix td { border: 1px solid #475569; padding: 7px 8px; white-space: nowrap; }
+    table.matrix thead th { background: var(--sheet-hdr); color: var(--sheet-hdr-text); font-weight: 700; }
+    table.matrix tr.total-row td { background: #f59e0b; color: #1f1306; font-weight: 800; }
+    table.matrix td.cat-col { background: #131c31; font-weight: 600; position: sticky; left: 0; z-index: 1; }
+    table.matrix td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    table.matrix td.muted-cell { color: #64748b; text-align: center; }
+
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    .desc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 280px; overflow-y: auto; }
-    .desc-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.88rem; }
+    .desc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .desc-item { display: flex; justify-content: space-between; gap: 10px; padding: 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--border); font-size: 0.86rem; }
 
     /* Spreadsheet View */
     .sheet-toolbar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 860px; }
-    th, td { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
-    th { background: #131c31; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
+    table.sheet { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 940px; }
+    table.sheet th, table.sheet td { padding: 8px; border: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    table.sheet th { background: #131c31; color: var(--muted); font-weight: 600; position: sticky; top: 0; }
     .sheet-entry td { background: #162036; }
     .sheet-input { width: 100%; padding: 7px 8px; font-size: 0.85rem; border-radius: 6px; }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
-    .badge-in { background: rgba(34,197,94,0.15); color: #86efac; }
-    .badge-out { background: rgba(239,68,68,0.15); color: #fca5a5; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>Dompet Modular — 2 Tampilan</h1>
-        <div class="sub">Tampilan 1: Diagram &amp; Ringkasan · Tampilan 2: Spreadsheet Buku Kas</div>
+        <h1>Dompet Modular — Buku Keuangan</h1>
+        <div class="sub">Tab 1: Dashboard (Gaya Matriks) · Tab 2: Spreadsheet Input</div>
       </div>
       <div class="actions">
         <button id="btnInstall">Install Aplikasi</button>
@@ -99,8 +134,8 @@
     </header>
 
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-view="viewDashboard">1. Diagram &amp; Dompet</button>
-      <button class="tab-btn" data-view="viewSheet">2. Spreadsheet Input</button>
+      <button class="tab-btn active" data-view="viewDashboard">Dashboard</button>
+      <button class="tab-btn" data-view="viewSheet">Spreadsheet Input</button>
     </nav>
 
     <div class="alert-low" id="lowBalanceAlert">
@@ -108,13 +143,43 @@
       <button class="secondary" id="btnGoSheet">Cek Pengeluaran</button>
     </div>
 
-    <!-- TAMPILAN 1: DIAGRAM & RINGKASAN -->
+    <!-- TAMPILAN 1: DASHBOARD -->
     <section class="view active" id="viewDashboard">
+      <div class="dash-top">
+        <div class="year-box">
+          <div class="year-num" id="yearDisplay">2026</div>
+          <select id="dashYearSelect" aria-label="Pilih Tahun"></select>
+          <div class="owner-pill">Lutfi Nuari · Karawang</div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+            <h2 style="margin:0; font-size:1.05rem;">EXPENSES — Tren Bulanan &amp; Batas Aman</h2>
+            <span class="sub" id="chartYearLabel">Tahun 2026</span>
+          </div>
+          <canvas id="mainExpenseChart" height="115"></canvas>
+          <div class="chart-legend-notes">
+            <div class="legend-chip">
+              <span class="dot" style="background:#a855f7;"></span>
+              <div><strong>Ungu (Garis &amp; Area):</strong> Total pengeluaran per bulan (puncak = bulan paling boros).</div>
+            </div>
+            <div class="legend-chip">
+              <span class="dot" style="background:#22c55e;"></span>
+              <div><strong>Hijau (Titik Aman):</strong> Bulan dengan pengeluaran di bawah rata-rata bulanan.</div>
+            </div>
+            <div class="legend-chip">
+              <span class="dot" style="background:#f59e0b;"></span>
+              <div><strong>Kuning/Amber (Batas):</strong> Sinyal waspada jika sisa dompet &le; Rp100.000.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="cards">
         <div class="card">
           <div class="label">Hasil Total Uang di Dompet</div>
           <div class="val" id="walletBalance">Rp0</div>
-          <div class="sub" id="walletStatus">Pemasukan - Pengeluaran</div>
+          <div class="sub">Pemasukan - Pengeluaran</div>
         </div>
         <div class="card">
           <div class="label">Total Pemasukan</div>
@@ -133,14 +198,13 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h2 style="margin:0 0 10px; font-size:1.05rem;">Diagram Pemasukan vs Pengeluaran</h2>
-          <canvas id="barChart"></canvas>
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0; font-size:1.05rem;">EXPENSES — Ringkasan Kategori per Bulan</h2>
+          <span class="sub">Otomatis dikelompokkan dari deskripsi di Spreadsheet Input</span>
         </div>
-        <div class="card">
-          <h2 style="margin:0 0 10px; font-size:1.05rem;">Diagram Proporsi Pengeluaran (Deskripsi)</h2>
-          <canvas id="pieChart"></canvas>
+        <div class="matrix-wrap">
+          <table class="matrix" id="expenseMatrix"></table>
         </div>
       </div>
 
@@ -156,13 +220,13 @@
       </div>
     </section>
 
-    <!-- TAMPILAN 2: FULL SPREADSHEET -->
+    <!-- TAMPILAN 2: SPREADSHEET INPUT -->
     <section class="view" id="viewSheet">
       <div class="card">
         <div class="sheet-toolbar">
           <div>
-            <h2 style="margin:0; font-size:1.05rem;">Spreadsheet Buku Kas</h2>
-            <div class="sub">Isi baris paling atas lalu klik <strong>+ Tambah Baris</strong> (atau tekan Enter di deskripsi)</div>
+            <h2 style="margin:0; font-size:1.05rem;">Spreadsheet Input</h2>
+            <div class="sub">Isi baris paling atas lalu klik <strong>+ Tambah</strong> (atau tekan Enter di deskripsi)</div>
           </div>
           <div class="actions">
             <input type="month" id="filterMonth" />
@@ -177,22 +241,21 @@
         </div>
 
         <div class="table-wrap">
-          <table>
+          <table class="sheet">
             <thead>
               <tr>
-                <th style="width:110px;">Hari</th>
-                <th style="width:75px;">Tanggal</th>
+                <th style="width:105px;">Hari</th>
+                <th style="width:72px;">Tanggal</th>
                 <th style="width:110px;">Bulan</th>
-                <th style="width:85px;">Tahun</th>
+                <th style="width:82px;">Tahun</th>
                 <th style="width:80px;">Jam</th>
-                <th style="width:140px;">Pemasukan (Rp)</th>
-                <th style="width:140px;">Pengeluaran (Rp)</th>
+                <th style="width:135px;">Pemasukan (Rp)</th>
+                <th style="width:135px;">Pengeluaran (Rp)</th>
                 <th>Deskripsi (Untuk Apa)</th>
-                <th style="width:115px;">Aksi</th>
+                <th style="width:125px;">Aksi</th>
               </tr>
             </thead>
             <tbody>
-              <!-- Baris input cepat ala spreadsheet -->
               <tr class="sheet-entry">
                 <td>
                   <select id="inDay" class="sheet-input">
@@ -213,7 +276,7 @@
                 <td><input type="time" id="inTime" class="sheet-input" step="1" /></td>
                 <td><input type="number" id="inIncome" class="sheet-input" min="0" step="1" placeholder="0" /></td>
                 <td><input type="number" id="inExpense" class="sheet-input" min="0" step="1" placeholder="0" /></td>
-                <td><input type="text" id="inDesc" class="sheet-input" placeholder="contoh: Makan siang warteg / Gaji" /></td>
+                <td><input type="text" id="inDesc" class="sheet-input" placeholder="contoh: Makan & Minum / Gaji" /></td>
                 <td><button type="button" id="btnAddRow" style="width:100%;">+ Tambah</button></td>
               </tr>
             </tbody>
@@ -228,16 +291,23 @@
     const STORAGE_KEY = "dompet_modular_v2_rows";
     const LOW_BALANCE_THRESHOLD = 100000;
     const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
-    const MONTHS_ID = {
-      "01": "Januari", "02": "Februari", "03": "Maret", "04": "April",
-      "05": "Mei", "06": "Juni", "07": "Juli", "08": "Agustus",
-      "09": "September", "10": "Oktober", "11": "November", "12": "Desember"
-    };
+    const MONTHS = [
+      ["01", "Januari"], ["02", "Februari"], ["03", "Maret"], ["04", "April"],
+      ["05", "Mei"], ["06", "Juni"], ["07", "Juli"], ["08", "Agustus"],
+      ["09", "September"], ["10", "Oktober"], ["11", "November"], ["12", "Desember"]
+    ];
+    const MONTH_MAP = Object.fromEntries(MONTHS);
 
     const el = (id) => document.getElementById(id);
     const fmtIDR = (n) => new Intl.NumberFormat("id-ID", {
       style: "currency", currency: "IDR", maximumFractionDigits: 0
     }).format(n || 0);
+    const fmtShort = (n) => {
+      if (!n) return "-";
+      if (Math.abs(n) >= 1000000) return "Rp " + (n / 1000000).toFixed(1).replace(".", ",") + "jt";
+      if (Math.abs(n) >= 1000) return "Rp " + Math.round(n / 1000) + "rb";
+      return "Rp " + n;
+    };
 
     const StorageAdapter = {
       load() {
@@ -251,9 +321,9 @@
     };
 
     let rows = StorageAdapter.load();
-    let barChart, pieChart;
+    let mainChart = null;
+    let selectedYear = String(new Date().getFullYear());
 
-    // Navigasi 2 Tampilan
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -268,6 +338,16 @@
       document.querySelector('[data-view="viewSheet"]').click();
     });
 
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function isoKey(r) {
+      const d = String(r.date).padStart(2, "0");
+      const m = String(r.month).padStart(2, "0");
+      return `${r.year}-${m}-${d}T${r.time || "00:00:00"}`;
+    }
+
     function setDefaultInputs() {
       const now = new Date();
       const pad = (x) => String(x).padStart(2, "0");
@@ -281,28 +361,27 @@
       el("inDesc").value = "";
     }
 
-    function isoKey(r) {
-      const d = String(r.date).padStart(2, "0");
-      const m = String(r.month).padStart(2, "0");
-      const t = r.time || "00:00:00";
-      return `${r.year}-${m}-${d}T${t}`;
+    function syncYearSelector() {
+      const years = new Set([String(new Date().getFullYear())]);
+      rows.forEach(r => { if (r.year) years.add(String(r.year)); });
+      const sorted = [...years].sort((a, b) => b.localeCompare(a));
+      if (!sorted.includes(selectedYear)) selectedYear = sorted[0];
+      el("dashYearSelect").innerHTML = sorted.map(y =>
+        `<option value="${y}" ${y === selectedYear ? "selected" : ""}>Tahun ${y}</option>`
+      ).join("");
+      el("yearDisplay").textContent = selectedYear;
+      el("chartYearLabel").textContent = `Tahun ${selectedYear}`;
     }
 
     function computeTotals(list) {
       let income = 0, expense = 0, incomeCount = 0, expenseCount = 0;
-      const expenseByDesc = {};
       for (const r of list) {
         const inc = Number(r.income) || 0;
         const exp = Number(r.expense) || 0;
         if (inc > 0) { income += inc; incomeCount++; }
-        if (exp > 0) {
-          expense += exp;
-          expenseCount++;
-          const key = (r.description || "Tanpa deskripsi").trim();
-          expenseByDesc[key] = (expenseByDesc[key] || 0) + exp;
-        }
+        if (exp > 0) { expense += exp; expenseCount++; }
       }
-      return { income, expense, balance: income - expense, incomeCount, expenseCount, expenseByDesc };
+      return { income, expense, balance: income - expense, incomeCount, expenseCount };
     }
 
     function renderAlert(balance) {
@@ -316,6 +395,119 @@
       }
     }
 
+    function buildMatrixData(year) {
+      const yearRows = rows.filter(r => String(r.year) === String(year) && (Number(r.expense) || 0) > 0);
+      const cats = new Set();
+      const grid = {}; // cat -> monthCode -> sum
+      const monthTotals = Object.fromEntries(MONTHS.map(([m]) => [m, 0]));
+
+      for (const r of yearRows) {
+        const cat = (r.description || "Lainnya").trim();
+        const m = String(r.month).padStart(2, "0");
+        const exp = Number(r.expense) || 0;
+        cats.add(cat);
+        if (!grid[cat]) grid[cat] = {};
+        grid[cat][m] = (grid[cat][m] || 0) + exp;
+        if (monthTotals[m] !== undefined) monthTotals[m] += exp;
+      }
+      return { categories: [...cats], grid, monthTotals };
+    }
+
+    function renderMatrix(matrix) {
+      const headerCols = MONTHS.map(([, label]) => `<th>${label} ${selectedYear}</th>`).join("");
+      const totalCells = MONTHS.map(([m]) => `<td class="num">${fmtIDR(matrix.monthTotals[m])}</td>`).join("");
+      const grandTotal = Object.values(matrix.monthTotals).reduce((a, b) => a + b, 0);
+
+      const bodyRows = matrix.categories.length ? matrix.categories.map(cat => {
+        const rowSum = MONTHS.reduce((acc, [m]) => acc + (matrix.grid[cat]?.[m] || 0), 0);
+        const cells = MONTHS.map(([m]) => {
+          const val = matrix.grid[cat]?.[m] || 0;
+          return val > 0 ? `<td class="num">${fmtIDR(val)}</td>` : `<td class="muted-cell">-</td>`;
+        }).join("");
+        return `<tr><td class="cat-col">${escapeHtml(cat)}</td>${cells}<td class="num"><strong>${fmtIDR(rowSum)}</strong></td></tr>`;
+      }).join("") : `<tr><td colspan="14" class="muted-cell" style="padding:16px;">Belum ada pengeluaran pada tahun ${selectedYear}.</td></tr>`;
+
+      el("expenseMatrix").innerHTML = `
+        <thead>
+          <tr>
+            <th>Category</th>
+            ${headerCols}
+            <th>Total ${selectedYear}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="total-row">
+            <td>EXPENSES</td>
+            ${totalCells}
+            <td class="num">${fmtIDR(grandTotal)}</td>
+          </tr>
+          ${bodyRows}
+        </tbody>
+      `;
+    }
+
+    function renderMainChart(matrix) {
+      if (typeof Chart === "undefined") return;
+      if (mainChart) mainChart.destroy();
+
+      const values = MONTHS.map(([m]) => matrix.monthTotals[m] || 0);
+      const nonZero = values.filter(v => v > 0);
+      const avg = nonZero.length ? nonZero.reduce((a, b) => a + b, 0) / nonZero.length : 0;
+
+      const ctx = el("mainExpenseChart").getContext("2d");
+      const grad = ctx.createLinearGradient(0, 0, 0, 260);
+      grad.addColorStop(0, "rgba(168, 85, 247, 0.42)");
+      grad.addColorStop(1, "rgba(168, 85, 247, 0.02)");
+
+      const pointColors = values.map(v => {
+        if (v === 0) return "#64748b";
+        return v <= avg ? "#22c55e" : "#a855f7";
+      });
+
+      mainChart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: MONTHS.map(([, label]) => label.slice(0, 3)),
+          datasets: [{
+            label: "Pengeluaran Bulanan",
+            data: values,
+            borderColor: "#a855f7",
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.35,
+            borderWidth: 3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: pointColors,
+            pointBorderColor: "#0f172a",
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => `${fmtIDR(c.parsed.y)} (${c.parsed.y <= avg && c.parsed.y > 0 ? "Di bawah rata-rata" : "Pantau"})`
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: "#cbd5e1", callback: (v) => fmtShort(v) },
+              grid: { color: "rgba(148,163,184,0.16)" }
+            },
+            x: {
+              ticks: { color: "#e2e8f0" },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
     function renderDescLists() {
       const sorted = [...rows].sort((a, b) => isoKey(b).localeCompare(isoKey(a)));
       const incItems = sorted.filter(r => (Number(r.income) || 0) > 0);
@@ -325,7 +517,7 @@
         <li class="desc-item">
           <div>
             <strong>${escapeHtml(r.description || "Pemasukan")}</strong>
-            <div class="sub">${r.day}, ${r.date} ${MONTHS_ID[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
+            <div class="sub">${r.day}, ${r.date} ${MONTH_MAP[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
           </div>
           <span class="income">+${fmtIDR(r.income)}</span>
         </li>
@@ -335,47 +527,15 @@
         <li class="desc-item">
           <div>
             <strong>${escapeHtml(r.description || "Pengeluaran")}</strong>
-            <div class="sub">${r.day}, ${r.date} ${MONTHS_ID[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
+            <div class="sub">${r.day}, ${r.date} ${MONTH_MAP[r.month] || r.month} ${r.year} · ${r.time || ""}</div>
           </div>
           <span class="expense">-${fmtIDR(r.expense)}</span>
         </li>
       `).join("") : `<li class="desc-item"><span class="sub">Belum ada pengeluaran.</span></li>`;
     }
 
-    function renderCharts(totals) {
-      if (typeof Chart === "undefined") return;
-      if (barChart) barChart.destroy();
-      if (pieChart) pieChart.destroy();
-
-      barChart = new Chart(el("barChart").getContext("2d"), {
-        type: "bar",
-        data: {
-          labels: ["Pemasukan", "Pengeluaran", "Sisa Dompet"],
-          datasets: [{
-            data: [totals.income, totals.expense, totals.balance],
-            backgroundColor: ["#22c55e", "#ef4444", totals.balance <= LOW_BALANCE_THRESHOLD ? "#f59e0b" : "#38bdf8"],
-            borderRadius: 6
-          }]
-        },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
-      });
-
-      const labels = Object.keys(totals.expenseByDesc);
-      const values = Object.values(totals.expenseByDesc);
-      pieChart = new Chart(el("pieChart").getContext("2d"), {
-        type: "doughnut",
-        data: {
-          labels: labels.length ? labels : ["Belum ada pengeluaran"],
-          datasets: [{
-            data: values.length ? values : [1],
-            backgroundColor: ["#38bdf8", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316", "#64748b"]
-          }]
-        },
-        options: { plugins: { legend: { position: "bottom" } } }
-      });
-    }
-
     function renderDashboard() {
+      syncYearSelector();
       const t = computeTotals(rows);
       el("walletBalance").textContent = fmtIDR(t.balance);
       el("walletBalance").className = `val ${t.balance <= LOW_BALANCE_THRESHOLD ? "expense" : "income"}`;
@@ -384,19 +544,18 @@
       el("incomeCount").textContent = `${t.incomeCount} transaksi masuk`;
       el("expenseCount").textContent = `${t.expenseCount} transaksi keluar`;
       renderAlert(t.balance);
-      renderDescLists();
-      renderCharts(t);
-    }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+      const matrix = buildMatrixData(selectedYear);
+      renderMatrix(matrix);
+      renderMainChart(matrix);
+      renderDescLists();
     }
 
     function getFilteredRows() {
-      const m = el("filterMonth").value; // YYYY-MM
+      const m = el("filterMonth").value;
       const mode = el("filterMode").value;
       return rows
-        .filter(r => !m || `${r.year}-${String(r.month).padStart(2,"0")}` === m)
+        .filter(r => !m || `${r.year}-${String(r.month).padStart(2, "0")}` === m)
         .filter(r => {
           if (mode === "income") return (Number(r.income) || 0) > 0;
           if (mode === "expense") return (Number(r.expense) || 0) > 0;
@@ -411,7 +570,7 @@
         <tr data-id="${r.id}">
           <td>${escapeHtml(r.day)}</td>
           <td>${r.date}</td>
-          <td>${MONTHS_ID[r.month] || r.month}</td>
+          <td>${MONTH_MAP[r.month] || r.month}</td>
           <td>${r.year}</td>
           <td>${r.time || "-"}</td>
           <td class="income">${(Number(r.income) || 0) > 0 ? "+" + fmtIDR(r.income) : "-"}</td>
@@ -429,12 +588,10 @@
       const inc = Number(el("inIncome").value) || 0;
       const exp = Number(el("inExpense").value) || 0;
       const desc = el("inDesc").value.trim();
-
       if (inc <= 0 && exp <= 0) {
         alert("Isi nominal Pemasukan atau Pengeluaran terlebih dahulu.");
         return;
       }
-
       rows.push({
         id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
         day: el("inDay").value,
@@ -444,17 +601,15 @@
         time: el("inTime").value || "00:00:00",
         income: inc,
         expense: exp,
-        description: desc || (exp > 0 ? "Pengeluaran" : "Pemasukan")
+        description: desc || (exp > 0 ? "Lainnya" : "Pemasukan")
       });
-
       StorageAdapter.save(rows);
       setDefaultInputs();
       renderAll();
     }
 
     window.saveDesc = function(id, btn) {
-      const tr = btn.closest("tr");
-      const val = tr.querySelector(".desc-edit").value.trim();
+      const val = btn.closest("tr").querySelector(".desc-edit").value.trim();
       rows = rows.map(r => r.id === id ? { ...r, description: val } : r);
       StorageAdapter.save(rows);
       renderAll();
@@ -467,12 +622,15 @@
     };
 
     function renderAll() {
-      const t = computeTotals(rows);
-      renderAlert(t.balance);
+      renderAlert(computeTotals(rows).balance);
       renderSheet();
       if (el("viewDashboard").classList.contains("active")) renderDashboard();
     }
 
+    el("dashYearSelect").addEventListener("change", (e) => {
+      selectedYear = e.target.value;
+      renderDashboard();
+    });
     el("btnAddRow").addEventListener("click", addRowFromSheet);
     el("inDesc").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); addRowFromSheet(); }
